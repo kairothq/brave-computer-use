@@ -1,0 +1,10 @@
+#!/bin/bash
+# axtext <pid> <window_id> [grep-pattern] : dump a window's accessibility tree as plain text lines (no screenshot, cheap).
+D=$(dirname "$0")
+"$D/cu" get_window_state "{\"pid\":$1,\"window_id\":$2,\"include_screenshot\":false}" 2>/dev/null | python3 -c '
+import sys,json;d=json.load(sys.stdin);seen=set()
+for e in d.get("elements",[]):
+  t=((e.get("label") or "")+" "+str(e.get("value") or "")).strip()
+  if not t or t in seen: continue
+  seen.add(t);f=e.get("frame") or {}
+  print(e.get("element_index",""),e["role"],int(f.get("x",0)),int(f.get("y",0)),"|",t[:140])' | grep -iE "${3:-.}"

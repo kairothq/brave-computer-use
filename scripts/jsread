@@ -1,0 +1,40 @@
+#!/bin/bash
+# jsread "<js expression>" [url-substring] : evaluate JS (READ ONLY) in the browser and print the result.
+# Targets the first tab whose URL contains url-substring, else the front window's active tab.
+# Browser: set BROWSER to "Brave Browser" (default), "Google Chrome", "Microsoft Edge", "Arc" or "Safari".
+# Never use this to click/type on sites: JS events are isTrusted:false. Use hclick/htype for actions.
+JS=$1; M=${2:-}; B=${BROWSER:-Brave Browser}
+if [ "$B" = "Safari" ]; then
+osascript - "$JS" "$M" <<'AS'
+on run argv
+  set js to item 1 of argv
+  set m to item 2 of argv
+  tell application "Safari"
+    if m is "" then return do JavaScript js in current tab of front window
+    repeat with w in windows
+      repeat with t in tabs of w
+        if URL of t contains m then return do JavaScript js in t
+      end repeat
+    end repeat
+    return "no tab matching " & m
+  end tell
+end run
+AS
+else
+# Chromium browsers share one AppleScript dictionary; the app name is put into the script text.
+osascript - "$JS" "$M" <<AS
+on run argv
+  set js to item 1 of argv
+  set m to item 2 of argv
+  tell application "$B"
+    if m is "" then return execute front window's active tab javascript js
+    repeat with w in windows
+      repeat with t in tabs of w
+        if URL of t contains m then return execute t javascript js
+      end repeat
+    end repeat
+    return "no tab matching " & m
+  end tell
+end run
+AS
+fi

@@ -1,0 +1,22 @@
+#!/bin/bash
+# htype <pid> <window_id> <x> <y> "<text>" : human-paced typing with real OS key events.
+# Clicks the field, types word by word (each word at a random 40-140 ms/key pace, short random pauses
+# between words), then reads the field back via accessibility and retypes once if anything was dropped.
+pid=$1; win=$2; x=$3; y=$4; text=$5; D=$(dirname "$0")
+python3 - "$pid" "$win" "$x" "$y" "$text" "$D" <<'PY'
+import sys,random,subprocess,json,time,re
+pid,win,x,y,text,D=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5],sys.argv[6]
+cu=D+"/cu"; base={"pid":pid,"window_id":win}
+def call(t,a): return subprocess.run([cu,t,json.dumps({**base,**a})],capture_output=True,text=True).stdout
+def typeit():
+    call("click",{"x":x,"y":y}); call("hotkey",{"keys":["cmd","a"]}); call("press_key",{"key":"delete"})
+    for w in re.findall(r"\S+\s*",text):
+        call("type_text",{"text":w,"delay_ms":random.randint(40,140)})
+        time.sleep(random.uniform(0.05,0.35) if random.random()>0.15 else random.uniform(0.4,0.9))
+def ok():
+    d=json.loads(call("get_window_state",{"include_screenshot":False}) or "{}")
+    return any((e.get("value") or "")==text for e in d.get("elements",[]))
+typeit()
+if not ok(): typeit(); print("retyped:", ok())
+else: print("typed ok")
+PY

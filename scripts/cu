@@ -1,0 +1,8 @@
+#!/bin/bash
+# Thin wrapper: cu <tool> '<json>'  -> calls cmux's computer-use engine. Starts the daemon if needed.
+APP="$HOME/Library/Application Support/cmux/cmux-cua/helper/com.cmuxterm.app/cmux Computer Use.app"
+BIN="$APP/Contents/MacOS/cmux-cua"
+if ! "$BIN" status 2>/dev/null | grep -q 'is running'; then
+  open -n -g -a "$APP" --args serve; sleep 4
+fi
+exec "$BIN" call "$@"

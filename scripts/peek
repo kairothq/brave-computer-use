@@ -1,0 +1,6 @@
+#!/bin/bash
+# peek <pid> <window_id> <out.png> [x y w h] : small screenshot (downscaled, or cropped in window pixels). Use sparingly.
+D=$(dirname "$0")
+"$D/cu" get_window_state "{\"pid\":$1,\"window_id\":$2,\"screenshot_out_file\":\"$3.full.png\",\"max_elements\":1}" >/dev/null 2>&1
+if [ -n "$7" ]; then sips -c $7 $6 --cropOffset $5 $4 "$3.full.png" --out "$3" >/dev/null; else sips -Z 1000 "$3.full.png" --out "$3" >/dev/null; fi
+rm -f "$3.full.png"; echo "$3"

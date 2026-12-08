@@ -1,0 +1,6 @@
+#!/bin/bash
+# hclick <pid> <window_id> <x> <y> [extra-json] : click with a small random offset (+-4px) and a short random
+# pause first, so clicks don't land on the exact same pixel at machine speed. Real OS mouse event, background by default.
+D=$(dirname "$0"); dx=$(( RANDOM % 9 - 4 )); dy=$(( RANDOM % 7 - 3 ))
+sleep $(python3 -c 'import random;print(round(random.uniform(0.15,0.6),2))')
+"$D/cu" click "{\"pid\":$1,\"window_id\":$2,\"x\":$(( $3 + dx )),\"y\":$(( $4 + dy ))${5:+,$5}}"
